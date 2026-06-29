@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AI Таролог</title>
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0d0b18;
+            --card-bg: rgba(22, 19, 41, 0.7);
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --text-color: #f5f5fa;
+            --text-muted: #a09cb0;
+            --accent: #7c4dff;
+            --accent-glow: rgba(124, 77, 255, 0.4);
+            --success: #00e676;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0b0914;
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background: url('/taro/images/app_bg.jpg') no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* App container */
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: 90px; /* Space for navbar */
+        }
+
+        /* Headers */
+        h1, h2, h3, .serif-text {
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+            color: var(--gold-light);
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 16px 0;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* Glassmorphic Cards */
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(30, 25, 55, 0.6) 0%, rgba(20, 16, 40, 0.8) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
+        .glass-panel:hover {
+            transform: translateY(-2px);
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+
+        /* Balance badge */
+        .balance-badge {
+            display: flex;
+            align-items: center;
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid var(--gold);
+            border-radius: 30px;
+            padding: 6px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gold-light);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .balance-badge:hover {
+            background: rgba(212, 175, 55, 0.2);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .balance-badge i {
+            margin-right: 6px;
+            color: var(--gold);
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        /* Option buttons */
+        .layout-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .layout-option {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .layout-option.active {
+            background: linear-gradient(135deg, rgba(124, 77, 255, 0.2) 0%, rgba(81, 45, 168, 0.1) 100%);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgba(124, 77, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .layout-option h3 {
+            font-size: 16px;
+            margin-bottom: 4px;
+            transition: color 0.3s;
+        }
+
+        .layout-option.active h3 {
+            color: #fff;
+        }
+
+        .zodiac-icon {
+            width: 54px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 50%;
+            margin-bottom: 8px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+        
+        .layout-option:hover .zodiac-icon, .layout-option:active .zodiac-icon {
+            transform: scale(1.1);
+            border-color: var(--gold);
+        }
+
+        .layout-option p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .layout-option .price-tag {
+            font-size: 11px;
+            color: var(--gold);
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* Deck of cards container */
+        .deck-section {
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .cards-desktop {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 20px 0;
+            min-height: 160px;
+            perspective: 1000px;
+        }
+
+        /* Tarot Card Element */
+        .tarot-card {
+            width: 70px;
+            height: 110px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .tarot-card:hover {
+            box-shadow: 0 0 15px rgba(124, 77, 255, 0.5);
+            transform: translateY(-8px);
+        }
+
+        .tarot-card.selected {
+            border-color: var(--gold-light);
+            z-index: 10;
+            animation: float-card 2.5s infinite ease-in-out alternate;
+        }
+        
+        @keyframes float-card {
+            0% {
+                transform: translateY(-16px) scale(1.08);
+                box-shadow: 0 0 15px var(--gold);
+            }
+            100% {
+                transform: translateY(-22px) scale(1.08);
+                box-shadow: 0 0 35px var(--gold-light), 0 15px 25px rgba(0,0,0,0.6);
+            }
+        }
+
+        .tarot-card.disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .tarot-card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1.5px solid var(--gold);
+        }
+
+        .tarot-card-back {
+            background-image: url('images/card_back.png');
+            background-size: cover;
+            background-position: center;
+            background-color: #0c091f;
+        }
+
+        /* Shuffling animation */
+        @keyframes shuffle-anim {
+            0% { transform: rotate(0deg) translate(0, 0); }
+            25% { transform: rotate(15deg) translate(50px, -20px); }
+            50% { transform: rotate(-15deg) translate(-50px, 10px); }
+            75% { transform: rotate(5deg) translate(20px, 30px); }
+            100% { transform: rotate(0deg) translate(0, 0); }
+        }
+
+        .shuffling {
+            animation: shuffle-anim 0.8s ease-in-out infinite;
+        }
+
+        /* Button styles */
+        .btn {
+            background: linear-gradient(135deg, var(--accent) 0%, #512da8 100%);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 16px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 25px rgba(124, 77, 255, 0.4);
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.2), transparent);
+            transform: skewX(-20deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            20% { left: 200%; }
+            100% { left: 200%; }
+        }
+
+        .btn:hover {
+            box-shadow: 0 10px 30px rgba(124, 77, 255, 0.6);
+            transform: translateY(-3px);
+        }
+
+        .btn:active {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold) 0%, #8c6b00 100%);
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
+        }
+
+        .btn-gold:hover {
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1.5px solid rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: none;
+        }
+
+        /* Selection slots */
+        .selection-slots {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 20px 0 28px 0;
+        }
+
+        .slot {
+            width: 76px;
+            height: 120px;
+            border: 1.5px dashed rgba(212, 175, 55, 0.3);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+
+        .slot.active {
+            border-color: var(--gold);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .slot .slot-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            position: absolute;
+            bottom: -22px;
+            text-align: center;
+            width: 100%;
+        }
+
+        /* Front details of drawn cards */
+        .card-front-design {
+            width: 100%;
+            height: 100%;
+            background: #110e24;
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px;
+            color: var(--gold-light);
+            text-align: center;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .card-front-design .card-num {
+            font-family: 'Playfair Display', serif;
+            font-weight: bold;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        .card-front-design .card-symbol {
+            font-size: 24px;
+            color: var(--gold);
+            margin: 6px 0;
+            text-shadow: 0 0 5px rgba(212, 175, 55, 0.5);
+        }
+
+        .card-front-design .card-title-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 9px;
+            font-weight: bold;
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+
+        .card-front-design .card-pos-label {
+            font-size: 8px;
+            padding: 2px 6px;
+            border-radius: 20px;
+            margin-top: 4px;
+        }
+
+        .card-pos-upright {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--success);
+            border: 0.5px solid var(--success);
+        }
+
+        .card-pos-reversed {
+            background: rgba(255, 23, 68, 0.15);
+            color: #ff1744;
+            border: 0.5px solid #ff1744;
+            transform: rotate(180deg); /* Visual spin for reversed card label */
+        }
+
+        .slot .card-front-design .card-pos-label.card-pos-reversed {
+            transform: none; /* Reset rotation for label in small slot */
+        }
+
+        /* Output/Reading section */
+        .reading-output {
+            display: none;
+        }
+
+        .reading-card-block {
+            background: linear-gradient(135deg, rgba(30, 25, 55, 0.4) 0%, rgba(13, 11, 24, 0.6) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-left: 3px solid var(--gold);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .reading-card-block h4 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .reading-card-block h4 span {
+            font-size: 12px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+        }
+
+        .reading-text {
+            font-size: 14px;
+            color: var(--text-color);
+            text-align: justify;
+        }
+
+        /* Locked blur styling */
+        .locked-block {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 16px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            background: rgba(22, 19, 41, 0.4);
+        }
+
+        .blur-content {
+            filter: blur(8px);
+            user-select: none;
+            pointer-events: none;
+            padding: 16px;
+            opacity: 0.5;
+        }
+
+        .lock-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(13, 11, 24, 0.7);
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .lock-icon {
+            font-size: 32px;
+            color: var(--gold);
+            margin-bottom: 12px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        .lock-overlay p {
+            font-size: 13px;
+            color: var(--text-color);
+            margin-bottom: 14px;
+            font-weight: 500;
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 450px;
+            background: rgba(20, 16, 40, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-around;
+            padding: 14px 10px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        .nav-item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 11px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.3s;
+            width: 20%;
+        }
+
+        .nav-item.active {
+            color: var(--gold-light);
+        }
+
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+            animation: pulse-dot 2s infinite alternate;
+        }
+        
+        @keyframes pulse-dot {
+            0% { transform: scale(1); opacity: 0.7; }
+            100% { transform: scale(1.3); opacity: 1; }
+        }
+
+        .nav-item i {
+            font-size: 22px;
+            margin-bottom: 6px;
+            transition: transform 0.3s;
+        }
+        
+        .nav-item:hover i {
+            transform: scale(1.1);
+        }
+
+        /* Tabs display */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Modals or panels for payment */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #161329;
+            border: 1.5px solid var(--gold);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            font-size: 20px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .package-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .package-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .package-item:hover {
+            border-color: var(--gold);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .package-item h4 {
+            font-size: 16px;
+            color: var(--text-color);
+        }
+
+        .package-price {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--gold-light);
+            font-weight: 600;
+            background: rgba(212, 175, 55, 0.1);
+            border: 0.5px solid var(--gold);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .package-price i {
+            color: #00e5ff; /* Color for Stars icon style */
+        }
+
+        /* History items */
+        .history-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .history-date {
+            color: var(--text-muted);
+        }
+
+        .history-type {
+            color: var(--gold);
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .history-cards {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .history-summary {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Loading spinner overlay */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(13, 11, 24, 0.85);
+            z-index: 10000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(212, 175, 55, 0.1);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-overlay p {
+            color: var(--gold-light);
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Spinner -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p id="loading-text">Идет толкование карт...</p>
+    </div>
+
+    <!-- Background Music -->
+    <audio id="bg-music" loop>
+        <source src="/taro/music/cf53288469814b6.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- App Container -->
+    <div class="app-container">
+        
+        <!-- Global Header -->
+        <div class="top-row">
+            <h2 class="serif-text" id="main-title">Расклады Таро</h2>
+            <div style="display: flex; gap: 10px;">
+                <div class="balance-badge" id="music-toggle" onclick="toggleMusic()" style="padding: 6px 10px;">
+                    <i class="fa-solid fa-volume-xmark" id="music-icon"></i>
+                </div>
+                <div class="balance-badge" onclick="openPaymentModal()">
+                    <i class="fa-solid fa-coins"></i>
+                    <span id="balance-count">...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 1: Layouts (Home) -->
+        <div class="tab-content active" id="tab-layouts">
+
+
+            <div class="glass-panel">
+                <div class="form-group">
+                    <label>Выберите тип расклада</label>
+                    <div class="layout-selector">
+                        <div class="layout-option active" onclick="selectLayout('one_card', 1)" id="opt-one">
+                            <h3>Карта дня</h3>
+                            <p>1 карта на вопрос</p>
+                            <div class="price-tag">Стоимость: 1 <i class="fa-solid fa-coins" style="color: var(--gold); font-size: 11px;"></i></div>
+                        </div>
+                        <div class="layout-option" onclick="selectLayout('triplet', 0)" id="opt-triplet">
+                            <h3>Триплет</h3>
+                            <p>Прошлое/Настоящее/Будущее</p>
+                            <div class="price-tag">1-й бесплатно (далее 1 <i class="fa-solid fa-coins" style="color: var(--gold); font-size: 11px;"></i>)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="question-input">Ваш вопрос картам (необязательно)</label>
+                    <input type="text" class="form-input" id="question-input" placeholder="Например: Чего мне ждать в карьере в этом месяце?">
+                </div>
+            </div>
+
+            <!-- Selection Slots Area -->
+            <div class="glass-panel text-center">
+                <h3 class="serif-text" style="font-size: 18px; margin-bottom: 16px; text-align: center;">Ваш выбор</h3>
+                <div class="selection-slots" id="selection-slots">
+                    <!-- Dynamic slots will appear here -->
+                </div>
+                <button class="btn" style="margin-top: 12px; display: none;" id="btn-interpret" onclick="submitLayout()">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Получить толкование
+                </button>
+            </div>
+
+            <!-- Card Deck Section -->
+            <div class="deck-section">
+                <button class="btn btn-secondary" onclick="shuffleDeck()" id="btn-shuffle">
+                    <i class="fa-solid fa-arrows-rotate"></i> Перемешать колоду
+                </button>
+                <div class="cards-desktop" id="cards-container">
+                    <!-- Cards will be dynamically generated here -->
+                </div>
+            </div>
+
+            <!-- Reading Output Area -->
+            <div class="glass-panel reading-output" id="reading-output">
+                <h2 class="serif-text" style="text-align: center; margin-bottom: 20px; font-size: 22px; border-bottom: 1px solid rgba(212,175,55,0.2); padding-bottom: 10px;">
+                    <i class="fa-solid fa-star-and-crescent" style="color: var(--gold); margin-right: 8px;"></i>Толкование ИИ-Таролога
+                </h2>
+                <div id="reading-cards-results">
+                    <!-- Cards text results go here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Personalization (Natal & Numerology) -->
+        <div class="tab-content" id="tab-profile">
+            <h2 class="serif-text" style="margin-bottom: 20px;">Ваш профиль и Судьба</h2>
+            
+            <div class="glass-panel">
+                <h3 class="serif-text" style="font-size: 18px; margin-bottom: 12px;">Персонализация ИИ</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                    Укажите свою дату рождения, чтобы ИИ рассчитывал ваши Арканы Судьбы и делал расклады более глубокими и точными.
+                </p>
+                <div class="form-group" style="margin-bottom: 24px;">
+                    <label>Дата рождения</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" class="form-input" id="birthdate-input" placeholder="ДД.ММ.ГГГГ (например, 15.08.1995)">
+                        <button class="btn btn-gold" style="width: auto; padding: 12px 20px;" onclick="saveBirthDate()">Сохранить</button>
+                    </div>
+                </div>
+
+                <h3 class="serif-text" style="font-size: 18px; margin-bottom: 12px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px;">Оформление карт</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                    Выберите дизайн лицевой стороны карт Таро при гадании:
+                </p>
+                <div class="form-group">
+                    <label for="design-select">Тема колоды</label>
+                    <select class="form-input" id="design-select" onchange="changeDesign(this.value)" style="appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23d4af37%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 12px top 50%; background-size: 12px auto; padding-right: 30px;">
+                        <option value="emoji">✨ Классический (Эмодзи)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="destiny-card-section" style="display: none;">
+                <!-- Destiny Reading will appear here -->
+            </div>
+        </div>
+
+        <!-- Tab 3: History -->
+        <div class="tab-content" id="tab-history">
+            <h2 class="serif-text" style="margin-bottom: 20px;">История раскладов</h2>
+            <div id="history-list">
+                <!-- History list goes here -->
+            </div>
+        </div>
+
+        <!-- Tab 4: Referral -->
+        <div class="tab-content" id="tab-referral">
+            <h2 class="serif-text" style="margin-bottom: 20px;">Реферальная программа</h2>
+            <div class="glass-panel text-center" style="text-align: center;">
+                <i class="fa-solid fa-users" style="font-size: 48px; color: var(--gold); margin-bottom: 16px;"></i>
+                <h3 class="serif-text" style="font-size: 20px; margin-bottom: 12px;">Приглашайте друзей!</h3>
+                <p style="font-size: 14px; margin-bottom: 20px; color: var(--text-muted);">
+                    Поделитесь своей реферальной ссылкой. За каждого друга, запустившего бота, вы получите <strong style="color: var(--gold-light);">+1 монету <i class="fa-solid fa-coins" style="color: var(--gold); font-size: 12px;"></i></strong> на ваш баланс!
+                </p>
+                <div class="form-group">
+                    <input type="text" class="form-input" id="ref-link-input" readonly value="Загрузка...">
+                </div>
+                <button class="btn" onclick="copyRefLink()">
+                    <i class="fa-solid fa-copy"></i> Скопировать ссылку
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab: Horoscope -->
+        <div class="tab-content" id="tab-horoscope">
+            <div class="glass-panel" id="horoscope-selection">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; text-align: center;">
+                    Получите точный ИИ-гороскоп. Стоимость прогноза: <strong style="color: var(--gold);">1 монета</strong>.
+                </p>
+                <div class="form-group" style="margin-bottom: 24px;">
+                    <label for="horoscope-period">Период</label>
+                    <select class="form-input" id="horoscope-period" style="appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23d4af37%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 12px top 50%; background-size: 12px auto; padding-right: 30px;">
+                        <option value="сегодня">На сегодня</option>
+                        <option value="неделю">На неделю</option>
+                        <option value="месяц">На месяц</option>
+                        <option value="квартал">На квартал</option>
+                        <option value="год">На год</option>
+                    </select>
+                </div>
+                
+                <h3 class="serif-text" style="font-size: 16px; margin-bottom: 16px;">Выберите свой знак зодиака:</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    <div class="layout-option" onclick="getHoroscope('Овен')">
+                        <img src="/taro/images/zodiac/zodiac_aries.png" class="zodiac-icon" alt="Овен">
+                        <p>Овен</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Телец')">
+                        <img src="/taro/images/zodiac/zodiac_taurus.png" class="zodiac-icon" alt="Телец">
+                        <p>Телец</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Близнецы')">
+                        <img src="/taro/images/zodiac/zodiac_gemini.png" class="zodiac-icon" alt="Близнецы">
+                        <p>Близнецы</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Рак')">
+                        <img src="/taro/images/zodiac/zodiac_cancer.png" class="zodiac-icon" alt="Рак">
+                        <p>Рак</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Лев')">
+                        <img src="/taro/images/zodiac/zodiac_leo.png" class="zodiac-icon" alt="Лев">
+                        <p>Лев</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Дева')">
+                        <img src="/taro/images/zodiac/zodiac_virgo.png" class="zodiac-icon" alt="Дева">
+                        <p>Дева</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Весы')">
+                        <img src="/taro/images/zodiac/zodiac_libra.png" class="zodiac-icon" alt="Весы">
+                        <p>Весы</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Скорпион')">
+                        <img src="/taro/images/zodiac/zodiac_scorpio.png" class="zodiac-icon" alt="Скорпион">
+                        <p>Скорпион</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Стрелец')">
+                        <img src="/taro/images/zodiac/zodiac_sagittarius.png" class="zodiac-icon" alt="Стрелец">
+                        <p>Стрелец</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Козерог')">
+                        <img src="/taro/images/zodiac/zodiac_capricorn.png" class="zodiac-icon" alt="Козерог">
+                        <p>Козерог</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Водолей')">
+                        <img src="/taro/images/zodiac/zodiac_aquarius.png" class="zodiac-icon" alt="Водолей">
+                        <p>Водолей</p>
+                    </div>
+                    <div class="layout-option" onclick="getHoroscope('Рыбы')">
+                        <img src="/taro/images/zodiac/zodiac_pisces.png" class="zodiac-icon" alt="Рыбы">
+                        <p>Рыбы</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="horoscope-result" style="display: none;">
+                <div class="reading-card-block">
+                    <h4 style="color: var(--gold);"><i class="fa-solid fa-moon"></i> <span id="horoscope-sign-title"></span></h4>
+                    <div id="horoscope-text" class="reading-text" style="margin-top: 10px;"></div>
+                </div>
+                <button class="btn btn-secondary" onclick="document.getElementById('horoscope-result').style.display='none'; document.getElementById('horoscope-selection').style.display='block';">Выбрать другой знак</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Navigation Footer -->
+    <div class="navbar">
+        <div class="nav-item active" onclick="switchTab('layouts', this)">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Расклады</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('horoscope', this)">
+            <i class="fa-solid fa-star"></i>
+            <span>Гороскоп</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('profile', this)">
+            <i class="fa-solid fa-circle-user"></i>
+            <span>Судьба</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('history', this)">
+            <i class="fa-solid fa-book-open"></i>
+            <span>История</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('referral', this)">
+            <i class="fa-solid fa-gift"></i>
+            <span>Рефералы</span>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal" id="payment-modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closePaymentModal()">&times;</span>
+            <h3 class="serif-text" style="font-size: 20px; margin-bottom: 8px; text-align: center;">Купить монеты <i class="fa-solid fa-coins" style="color: var(--gold); font-size: 16px;"></i></h3>
+            <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 20px;">
+                Приобретайте монеты через Telegram Stars для моментального пополнения баланса.
+            </p>
+            <div class="package-list">
+                <div class="package-item" onclick="buyCoins(1, 1)">
+                    <h4>1 монета</h4>
+                    <div class="package-price">1 <i class="fa-solid fa-star" style="color: #ff9100;"></i> Stars</div>
+                </div>
+                <div class="package-item" onclick="buyCoins(5, 5)">
+                    <h4>5 монет</h4>
+                    <div class="package-price">5 <i class="fa-solid fa-star" style="color: #ff9100;"></i> Stars</div>
+                </div>
+                <div class="package-item" onclick="buyCoins(15, 12)">
+                    <h4>15 монет <span style="font-size: 10px; color: var(--success);">(скидка)</span></h4>
+                    <div class="package-price">12 <i class="fa-solid fa-star" style="color: #ff9100;"></i> Stars</div>
+                </div>
+                <div class="package-item" onclick="buyCoins(50, 35)">
+                    <h4>50 монет <span style="font-size: 10px; color: var(--success);">(выгода)</span></h4>
+                    <div class="package-price">35 <i class="fa-solid fa-star" style="color: #ff9100;"></i> Stars</div>
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="closePaymentModal()">Отмена</button>
+        </div>
+    </div>
+
+    <script>
+// Initialize Telegram WebApp
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+// Determine User Info
+let userId = 792876040; // Default for testing in browser
+let username = "Guest";
+
+if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    userId = tg.initDataUnsafe.user.id;
+    username = tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name || "User";
+}
+
+// Major Arcana & Minor Arcana list
+const majorArcana = [
+    { id: 0, name_ru: "Шут", name_en: "The Fool", symbol: "🃏" },
+    { id: 1, name_ru: "Маг", name_en: "The Magician", symbol: "🧙‍♂️" },
+    { id: 2, name_ru: "Верховная Жрица", name_en: "The High Priestess", symbol: "📖" },
+    { id: 3, name_ru: "Императрица", name_en: "The Empress", symbol: "👑" },
+    { id: 4, name_ru: "Император", name_en: "The Emperor", symbol: "🛡️" },
+    { id: 5, name_ru: "Иерофант", name_en: "The Hierophant", symbol: "⛪" },
+    { id: 6, name_ru: "Влюбленные", name_en: "The Lovers", symbol: "❤️" },
+    { id: 7, name_ru: "Колесница", name_en: "The Chariot", symbol: "⚔️" },
+    { id: 8, name_ru: "Сила", name_en: "Strength", symbol: "🦁" },
+    { id: 9, name_ru: "Отшельник", name_en: "The Hermit", symbol: "🏮" },
+    { id: 10, name_ru: "Колесо Фортуны", name_en: "Wheel of Fortune", symbol: "🎡" },
+    { id: 11, name_ru: "Справедливость", name_en: "Justice", symbol: "⚖️" },
+    { id: 12, name_ru: "Повешенный", name_en: "The Hanged Man", symbol: "🌳" },
+    { id: 13, name_ru: "Смерть", name_en: "Death", symbol: "💀" },
+    { id: 14, name_ru: "Умеренность", name_en: "Temperance", symbol: "🏺" },
+    { id: 15, name_ru: "Дьявол", name_en: "The Devil", symbol: "🔥" },
+    { id: 16, name_ru: "Башня", name_en: "The Tower", symbol: "⚡" },
+    { id: 17, name_ru: "Звезда", name_en: "The Star", symbol: "✨" },
+    { id: 18, name_ru: "Луна", name_en: "The Moon", symbol: "🌙" },
+    { id: 19, name_ru: "Солнце", name_en: "The Sun", symbol: "☀️" },
+    { id: 20, name_ru: "Суд", name_en: "Judgement", symbol: "🔔" },
+    { id: 21, name_ru: "Мир", name_en: "The World", symbol: "🌍" },
+
+    // Wands
+    { id: 22, name_ru: "Туз Жезлов", name_en: "Ace of Wands", symbol: "🪄" },
+    { id: 23, name_ru: "Двойка Жезлов", name_en: "Two of Wands", symbol: "🪄" },
+    { id: 24, name_ru: "Тройка Жезлов", name_en: "Three of Wands", symbol: "🪄" },
+    { id: 25, name_ru: "Четверка Жезлов", name_en: "Four of Wands", symbol: "🪄" },
+    { id: 26, name_ru: "Пятерка Жезлов", name_en: "Five of Wands", symbol: "🪄" },
+    { id: 27, name_ru: "Шестерка Жезлов", name_en: "Six of Wands", symbol: "🪄" },
+    { id: 28, name_ru: "Семерка Жезлов", name_en: "Seven of Wands", symbol: "🪄" },
+    { id: 29, name_ru: "Восьмерка Жезлов", name_en: "Eight of Wands", symbol: "🪄" },
+    { id: 30, name_ru: "Девятка Жезлов", name_en: "Nine of Wands", symbol: "🪄" },
+    { id: 31, name_ru: "Десятка Жезлов", name_en: "Ten of Wands", symbol: "🪄" },
+    { id: 32, name_ru: "Паж Жезлов", name_en: "Page of Wands", symbol: "🪄" },
+    { id: 33, name_ru: "Рыцарь Жезлов", name_en: "Knight of Wands", symbol: "🪄" },
+    { id: 34, name_ru: "Королева Жезлов", name_en: "Queen of Wands", symbol: "🪄" },
+    { id: 35, name_ru: "Король Жезлов", name_en: "King of Wands", symbol: "🪄" },
+
+    // Cups
+    { id: 36, name_ru: "Туз Кубков", name_en: "Ace of Cups", symbol: "🍷" },
+    { id: 37, name_ru: "Двойка Кубков", name_en: "Two of Cups", symbol: "🍷" },
+    { id: 38, name_ru: "Тройка Кубков", name_en: "Three of Cups", symbol: "🍷" },
+    { id: 39, name_ru: "Четверка Кубков", name_en: "Four of Cups", symbol: "🍷" },
+    { id: 40, name_ru: "Пятерка Кубков", name_en: "Five of Cups", symbol: "🍷" },
+    { id: 41, name_ru: "Шестерка Кубков", name_en: "Six of Cups", symbol: "🍷" },
+    { id: 42, name_ru: "Семерка Кубков", name_en: "Seven of Cups", symbol: "🍷" },
+    { id: 43, name_ru: "Восьмерка Кубков", name_en: "Eight of Cups", symbol: "🍷" },
+    { id: 44, name_ru: "Девятка Кубков", name_en: "Nine of Cups", symbol: "🍷" },
+    { id: 45, name_ru: "Десятка Кубков", name_en: "Ten of Cups", symbol: "🍷" },
+    { id: 46, name_ru: "Паж Кубков", name_en: "Page of Cups", symbol: "🍷" },
+    { id: 47, name_ru: "Рыцарь Кубков", name_en: "Knight of Cups", symbol: "🍷" },
+    { id: 48, name_ru: "Королева Кубков", name_en: "Queen of Cups", symbol: "🍷" },
+    { id: 49, name_ru: "Король Кубков", name_en: "King of Cups", symbol: "🍷" },
+
+    // Swords
+    { id: 50, name_ru: "Туз Мечей", name_en: "Ace of Swords", symbol: "⚔️" },
+    { id: 51, name_ru: "Двойка Мечей", name_en: "Two of Swords", symbol: "⚔️" },
+    { id: 52, name_ru: "Тройка Мечей", name_en: "Three of Swords", symbol: "⚔️" },
+    { id: 53, name_ru: "Четверка Мечей", name_en: "Four of Swords", symbol: "⚔️" },
+    { id: 54, name_ru: "Пятерка Мечей", name_en: "Five of Swords", symbol: "⚔️" },
+    { id: 55, name_ru: "Шестерка Мечей", name_en: "Six of Swords", symbol: "⚔️" },
+    { id: 56, name_ru: "Семерка Мечей", name_en: "Seven of Swords", symbol: "⚔️" },
+    { id: 57, name_ru: "Восьмерка Мечей", name_en: "Eight of Swords", symbol: "⚔️" },
+    { id: 58, name_ru: "Девятка Мечей", name_en: "Nine of Swords", symbol: "⚔️" },
+    { id: 59, name_ru: "Десятка Мечей", name_en: "Ten of Swords", symbol: "⚔️" },
+    { id: 60, name_ru: "Паж Мечей", name_en: "Page of Swords", symbol: "⚔️" },
+    { id: 61, name_ru: "Рыцарь Мечей", name_en: "Knight of Swords", symbol: "⚔️" },
+    { id: 62, name_ru: "Королева Мечей", name_en: "Queen of Swords", symbol: "⚔️" },
+    { id: 63, name_ru: "Король Мечей", name_en: "King of Swords", symbol: "⚔️" },
+
+    // Pentacles
+    { id: 64, name_ru: "Туз Пентаклей", name_en: "Ace of Pentacles", symbol: "🪙" },
+    { id: 65, name_ru: "Двойка Пентаклей", name_en: "Two of Pentacles", symbol: "🪙" },
+    { id: 66, name_ru: "Тройка Пентаклей", name_en: "Three of Pentacles", symbol: "🪙" },
+    { id: 67, name_ru: "Четверка Пентаклей", name_en: "Four of Pentacles", symbol: "🪙" },
+    { id: 68, name_ru: "Пятерка Пентаклей", name_en: "Five of Pentacles", symbol: "🪙" },
+    { id: 69, name_ru: "Шестерка Пентаклей", name_en: "Six of Pentacles", symbol: "🪙" },
+    { id: 70, name_ru: "Семерка Пентаклей", name_en: "Seven of Pentacles", symbol: "🪙" },
+    { id: 71, name_ru: "Восьмерка Пентаклей", name_en: "Eight of Pentacles", symbol: "🪙" },
+    { id: 72, name_ru: "Девятка Пентаклей", name_en: "Nine of Pentacles", symbol: "🪙" },
+    { id: 73, name_ru: "Десятка Пентаклей", name_en: "Ten of Pentacles", symbol: "🪙" },
+    { id: 74, name_ru: "Паж Пентаклей", name_en: "Page of Pentacles", symbol: "🪙" },
+    { id: 75, name_ru: "Рыцарь Пентаклей", name_en: "Knight of Pentacles", symbol: "🪙" },
+    { id: 76, name_ru: "Королева Пентаклей", name_en: "Queen of Pentacles", symbol: "🪙" },
+    { id: 77, name_ru: "Король Пентаклей", name_en: "King of Pentacles", symbol: "🪙" }
+];
+
+// App State
+let currentLayout = "one_card";
+let requiredCardsCount = 1;
+let selectedCards = [];
+let deckOrder = [...Array(78).keys()]; // array 0-77
+let userCoins = 1;
+let selectedDesign = localStorage.getItem("selected_design") || "gothic";
+
+// Roman numerals mapping
+const romanNumerals = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+
+// UI Elements
+const balanceCountEl = document.getElementById("balance-count");
+const cardsContainer = document.getElementById("cards-container");
+const selectionSlotsEl = document.getElementById("selection-slots");
+const btnInterpret = document.getElementById("btn-interpret");
+const readingOutputEl = document.getElementById("reading-output");
+const readingCardsResultsEl = document.getElementById("reading-cards-results");
+const questionInput = document.getElementById("question-input");
+const birthDateInput = document.getElementById("birthdate-input");
+const destinySection = document.getElementById("destiny-card-section");
+const refLinkInput = document.getElementById("ref-link-input");
+const loadingOverlay = document.getElementById("loading-overlay");
+const loadingText = document.getElementById("loading-text");
+
+// Initialize TMA
+document.addEventListener("DOMContentLoaded", () => {
+    // Set referral link template
+    const botUsername = "AI_Tarologist_bot"; // Change this if needed
+    refLinkInput.value = `https://t.me/${botUsername}?start=ref_${userId}`;
+
+    // Fetch user info from backend
+    fetchUserInfo();
+    fetchDesigns();
+
+    // Render starting setup
+    initLayoutSlots();
+    renderDeck();
+});
+
+// Fetch User Info
+async function fetchUserInfo() {
+    try {
+        const res = await fetch(`/taro/api/user_info?tg_id=${userId}&username=${encodeURIComponent(username)}`);
+        const data = await res.json();
+        if (res.ok) {
+            userCoins = data.coins;
+            balanceCountEl.innerText = userCoins;
+
+            if (data.birth_date) {
+                birthDateInput.value = data.birth_date;
+                renderDestinyReading(data.birth_date, data.destiny_reading);
+            }
+        }
+    } catch (e) {
+        console.error("Error fetching user info:", e);
+    }
+}
+
+// Select layout type
+function selectLayout(type, cost) {
+    if (selectedCards.length > 0) {
+        if (!confirm("Смена расклада сбросит выбранные карты. Продолжить?")) {
+            return;
+        }
+    }
+
+    currentLayout = type;
+    requiredCardsCount = (type === "one_card") ? 1 : 3;
+
+    document.getElementById("opt-one").classList.toggle("active", type === "one_card");
+    document.getElementById("opt-triplet").classList.toggle("active", type === "triplet");
+
+    resetSelection();
+}
+
+// Initialize layout selection slots
+function initLayoutSlots() {
+    selectionSlotsEl.innerHTML = "";
+    selectedCards = [];
+
+    for (let i = 0; i < requiredCardsCount; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        slot.id = `slot-${i}`;
+
+        const label = document.createElement("span");
+        label.className = "slot-label";
+        if (requiredCardsCount === 1) {
+            label.innerText = "Ваша карта";
+        } else {
+            const labels = ["Прошлое", "Настоящее", "Будущее"];
+            label.innerText = labels[i];
+        }
+
+        slot.appendChild(label);
+        selectionSlotsEl.appendChild(slot);
+    }
+    btnInterpret.style.display = "none";
+}
+
+// Reset selected cards and slots
+function resetSelection() {
+    selectedCards = [];
+    initLayoutSlots();
+    renderDeck();
+}
+
+// Render Deck
+function renderDeck() {
+    cardsContainer.innerHTML = "";
+
+    deckOrder.forEach(cardIdx => {
+        const cardData = majorArcana[cardIdx];
+
+        const cardEl = document.createElement("div");
+        cardEl.className = "tarot-card";
+        cardEl.dataset.id = cardData.id;
+
+        // Front and Back faces
+        const backFace = document.createElement("div");
+        backFace.className = "tarot-card-face tarot-card-back";
+
+        cardEl.appendChild(backFace);
+
+        // Handle selection click
+        cardEl.addEventListener("click", () => handleCardClick(cardEl, cardData));
+
+        // If already selected, style it
+        const isSel = selectedCards.some(c => c.card.id === cardData.id);
+        if (isSel) {
+            cardEl.classList.add("selected");
+        }
+
+        // If selection limit reached and this is not selected, disable it
+        if (selectedCards.length >= requiredCardsCount && !isSel) {
+            cardEl.classList.add("disabled");
+        }
+
+        cardsContainer.appendChild(cardEl);
+    });
+}
+
+// Handle card click
+function handleCardClick(cardEl, cardData) {
+    const existingIndex = selectedCards.findIndex(c => c.card.id === cardData.id);
+
+    if (existingIndex > -1) {
+        // Unselect card
+        selectedCards.splice(existingIndex, 1);
+        cardEl.classList.remove("selected");
+    } else {
+        // Select card if capacity allows
+        if (selectedCards.length < requiredCardsCount) {
+            // Assign 50% chance of upright vs reversed position
+            const isUpright = Math.random() > 0.5;
+            selectedCards.push({ card: cardData, isUpright: isUpright });
+            cardEl.classList.add("selected");
+        }
+    }
+
+    updateSlots();
+
+    // Disable remaining cards if limit reached
+    const allCardElements = cardsContainer.querySelectorAll(".tarot-card");
+    allCardElements.forEach(el => {
+        const cId = parseInt(el.dataset.id);
+        const isSel = selectedCards.some(c => c.card.id === cId);
+
+        if (selectedCards.length >= requiredCardsCount) {
+            if (!isSel) el.classList.add("disabled");
+        } else {
+            el.classList.remove("disabled");
+        }
+    });
+
+    // Toggle action button
+    btnInterpret.style.display = (selectedCards.length === requiredCardsCount) ? "block" : "none";
+}
+
+// Update slots presentation
+function updateSlots() {
+    for (let i = 0; i < requiredCardsCount; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        // Clear any card element from slot, keeping only the label
+        const existingCardDesign = slot.querySelector(".card-front-design");
+        if (existingCardDesign) {
+            slot.removeChild(existingCardDesign);
+        }
+
+        slot.classList.remove("active");
+
+        if (selectedCards[i]) {
+            slot.classList.add("active");
+
+            const item = selectedCards[i];
+            const design = document.createElement("div");
+            design.className = "card-front-design";
+
+            design.style.padding = "0";
+            design.style.background = "transparent";
+            design.style.border = "none";
+            design.style.boxShadow = "none";
+
+            const img = document.createElement("img");
+            // Show the card back instead of the actual card face
+            img.src = "/taro/images/card_back.png";
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.objectFit = "cover";
+            img.style.borderRadius = "8px";
+            img.style.border = "1.5px solid var(--gold)";
+
+            design.appendChild(img);
+
+            const pos = document.createElement("span");
+            pos.className = "card-pos-label card-pos-upright";
+            pos.innerText = "Выбрана";
+            pos.style.position = "absolute";
+            pos.style.bottom = "4px";
+            pos.style.zIndex = "10";
+
+            design.appendChild(pos);
+            slot.appendChild(design);
+        }
+    }
+}
+
+// Shuffle deck animation
+function shuffleDeck() {
+    resetSelection();
+
+    const cards = cardsContainer.querySelectorAll(".tarot-card");
+    cards.forEach(el => el.classList.add("shuffling"));
+
+    // Randomize deck order
+    setTimeout(() => {
+        deckOrder.sort(() => Math.random() - 0.5);
+        cards.forEach(el => el.classList.remove("shuffling"));
+        renderDeck();
+        tg.HapticFeedback.notificationOccurred("success");
+    }, 800);
+}
+
+// Submit layout query
+async function submitLayout() {
+    if (selectedCards.length !== requiredCardsCount) return;
+
+    // Check local balance
+    if (userCoins < 1) {
+        alert("Недостаточно монет для расклада. Пожалуйста, пополните баланс.");
+        openPaymentModal();
+        return;
+    }
+
+    showLoading(true, "Связываемся с ИИ-Тарологом...");
+
+    const payload = {
+        user_id: userId,
+        layout_type: currentLayout,
+        question: questionInput.value.trim(),
+        cards: selectedCards.map(c => ({
+            id: c.card.id,
+            name: c.card.name_ru,
+            is_upright: c.isUpright
+        }))
+    };
+
+    try {
+        const res = await fetch("/taro/api/layout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        showLoading(false);
+
+        if (res.ok) {
+            userCoins = data.coins;
+            balanceCountEl.innerText = userCoins;
+            renderReadingResult(data);
+        } else {
+            alert(data.detail || "Произошла ошибка при получении толкования.");
+        }
+    } catch (e) {
+        showLoading(false);
+        console.error("Error submitting layout:", e);
+        alert("Ошибка сети. Не удалось отправить расклад: " + String(e));
+    }
+}
+
+// Render the resulting reading
+function renderReadingResult(data) {
+    readingOutputEl.style.display = "block";
+    readingCardsResultsEl.innerHTML = "";
+
+    const cardsList = data.cards; // list of cards
+
+    if (data.layout_type === "one_card") {
+        const card = cardsList[0];
+        const block = document.createElement("div");
+        block.className = "reading-card-block";
+
+        block.innerHTML = `
+            <h4>
+                ${romanNumerals[card.id]}. ${card.name} 
+                <span class="card-pos-label ${card.is_upright ? 'card-pos-upright' : 'card-pos-reversed'}">
+                    ${card.is_upright ? 'Прямое положение' : 'Перевернутое положение'}
+                </span>
+            </h4>
+            ${getCardImageHtml(card)}
+            <div class="reading-text">${formatMarkdownToHtml(data.interpretation)}</div>
+        `;
+        readingCardsResultsEl.appendChild(block);
+    } else if (data.layout_type === "triplet") {
+        // Render Card 1 (Past)
+        const c1 = cardsList[0];
+        const b1 = document.createElement("div");
+        b1.className = "reading-card-block";
+        b1.innerHTML = `
+            <h4 style="color: #a582ff;">Прошлое: ${romanNumerals[c1.id]}. ${c1.name} <span>(${c1.is_upright ? 'Прямое' : 'Перевернутое'})</span></h4>
+            ${getCardImageHtml(c1)}
+            <div class="reading-text">${formatMarkdownToHtml(data.interpretation_past || "")}</div>
+        `;
+        readingCardsResultsEl.appendChild(b1);
+
+        // Render Card 2 (Present)
+        const c2 = cardsList[1];
+        const b2 = document.createElement("div");
+        b2.className = "reading-card-block";
+        b2.innerHTML = `
+            <h4 style="color: #a582ff;">Настоящее: ${romanNumerals[c2.id]}. ${c2.name} <span>(${c2.is_upright ? 'Прямое' : 'Перевернутое'})</span></h4>
+            ${getCardImageHtml(c2)}
+            <div class="reading-text">${formatMarkdownToHtml(data.interpretation_present || "")}</div>
+        `;
+        readingCardsResultsEl.appendChild(b2);
+
+        // Render Card 3 (Future)
+        const c3 = cardsList[2];
+        const b3 = document.createElement("div");
+        b3.className = "reading-card-block";
+        b3.id = `future-block-${data.layout_id}`;
+
+        if (data.is_unlocked) {
+            b3.innerHTML = `
+                <h4 style="color: var(--gold);">Будущее и Совет: ${romanNumerals[c3.id]}. ${c3.name} <span>(${c3.is_upright ? 'Прямое' : 'Перевернутое'})</span></h4>
+                ${getCardImageHtml(c3)}
+                <div class="reading-text">${formatMarkdownToHtml(data.interpretation_future || "")}</div>
+            `;
+        } else {
+            b3.innerHTML = `
+                <h4 style="color: var(--gold);">Будущее и Совет: [Скрыто]</h4>
+                <div class="locked-block">
+                    <div class="lock-overlay">
+                        <i class="fa-solid fa-lock lock-icon"></i>
+                        <p>Используйте монету, чтобы открыть будущее и получить главный совет карт</p>
+                        <button class="btn btn-gold" onclick="unlockFuture(${data.layout_id})" style="width: auto;">
+                            Разблокировать будущее (1 <i class="fa-solid fa-coins" style="color: var(--gold); font-size: 11px;"></i>)
+                        </button>
+                    </div>
+                    <div class="blur-content">
+                        Скрытое будущее. Карты советуют вам обратить пристальное внимание на окружающих людей. Ближайшие события принесут вам долгожданные ответы.
+                        Не бойтесь рисковать и доверять своей интуиции. Внутренний голос подскажет правильный путь.
+                    </div>
+                </div>
+            `;
+        }
+        readingCardsResultsEl.appendChild(b3);
+    }
+
+    // Scroll to results
+    readingOutputEl.scrollIntoView({ behavior: "smooth" });
+}
+
+// Unlock future card in Triplet layout
+async function unlockFuture(layoutId) {
+    if (userCoins < 1) {
+        alert("Недостаточно монет для разблокировки будущего. Пожалуйста, пополните баланс.");
+        openPaymentModal();
+        return;
+    }
+
+    showLoading(true, "Открываем будущее...");
+
+    try {
+        const res = await fetch("/taro/api/unlock_layout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ layout_id: layoutId })
+        });
+
+        const data = await res.json();
+        showLoading(false);
+
+        if (res.ok) {
+            userCoins = data.coins;
+            balanceCountEl.innerText = userCoins;
+
+            // Re-render only the future card block
+            const b3 = document.getElementById(`future-block-${layoutId}`);
+            if (b3 && data.cards) {
+                const c3 = data.cards[2];
+                b3.innerHTML = `
+                    <h4 style="color: var(--gold);">Будущее и Совет: ${romanNumerals[c3.id]}. ${c3.name} <span>(${c3.is_upright ? 'Прямое' : 'Перевернутое'})</span></h4>
+                    ${getCardImageHtml(c3)}
+                    <div class="reading-text">${formatMarkdownToHtml(data.interpretation_future)}</div>
+                `;
+                tg.HapticFeedback.notificationOccurred("success");
+            }
+        } else {
+            alert(data.detail || "Не удалось разблокировать.");
+        }
+    } catch (e) {
+        showLoading(false);
+        console.error("Error unlocking layout:", e);
+        alert("Ошибка сети при разблокировке.");
+    }
+}
+
+// Save User Birth Date
+async function saveBirthDate() {
+    const dob = birthDateInput.value.trim();
+
+    // Validate format DD.MM.YYYY
+    const dobRegex = /^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.\d{4}$/;
+    if (!dobRegex.test(dob)) {
+        alert("Пожалуйста, введите дату рождения в формате ДД.ММ.ГГГГ");
+        return;
+    }
+
+    showLoading(true, "Рассчитываем карту Судьбы...");
+
+    try {
+        const res = await fetch("/taro/api/save_birth_date", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tg_id: userId, birth_date: dob })
+        });
+
+        const data = await res.json();
+        showLoading(false);
+
+        if (res.ok) {
+            renderDestinyReading(dob, data.destiny_reading);
+            tg.HapticFeedback.notificationOccurred("success");
+        } else {
+            alert(data.detail || "Не удалось сохранить дату.");
+        }
+    } catch (e) {
+        showLoading(false);
+        console.error("Error saving birth date:", e);
+        alert("Ошибка сети при сохранении даты.");
+    }
+}
+
+// Render Destiny reading based on numerology
+function renderDestinyReading(dob, text) {
+    destinySection.style.display = "block";
+    destinySection.innerHTML = `
+        <div class="glass-panel" style="margin-top: 16px;">
+            <h3 class="serif-text" style="font-size: 18px; margin-bottom: 12px; color: var(--gold);">
+                <i class="fa-solid fa-sparkles"></i> Ваша Карта Судьбы
+            </h3>
+            <div class="reading-text">${formatMarkdownToHtml(text)}</div>
+        </div>
+    `;
+}
+
+// Fetch and render layout history
+async function fetchHistory() {
+    const listEl = document.getElementById("history-list");
+    listEl.innerHTML = "<p style='text-align: center; color: var(--text-muted);'>Загрузка истории...</p>";
+
+    try {
+        const res = await fetch(`/taro/api/history?tg_id=${userId}`);
+        const data = await res.json();
+
+        if (res.ok) {
+            listEl.innerHTML = "";
+            if (data.length === 0) {
+                listEl.innerHTML = "<p style='text-align: center; color: var(--text-muted);'>У вас пока нет сохраненных раскладов.</p>";
+                return;
+            }
+
+            data.forEach(item => {
+                const el = document.createElement("div");
+                el.className = "history-item";
+
+                const formattedDate = new Date(item.created_at).toLocaleDateString("ru-RU", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+
+                const cardsStr = item.cards.map(c => `${c.name} (${c.is_upright ? 'Прямая' : 'Перевернутая'})`).join(", ");
+                const typeName = item.layout_type === "one_card" ? "Карта дня" : "Триплет";
+
+                el.innerHTML = `
+                    <div class="history-header">
+                        <span class="history-type">${typeName}</span>
+                        <span class="history-date">${formattedDate}</span>
+                    </div>
+                    <div class="history-cards"><i class="fa-solid fa-layer-group" style="color: var(--gold); margin-right: 6px;"></i>${cardsStr}</div>
+                    <div class="history-summary">${item.interpretation.substring(0, 120)}...</div>
+                    <button class="btn btn-secondary" onclick='viewHistoryItem(${JSON.stringify(item).replace(/'/g, "&apos;")})' style="margin-top: 10px; padding: 8px 16px; font-size: 12px; width: auto;">
+                        Посмотреть полностью
+                    </button>
+                `;
+                listEl.appendChild(el);
+            });
+        }
+    } catch (e) {
+        console.error("Error fetching history:", e);
+        listEl.innerHTML = "<p style='text-align: center; color: #ff1744;'>Ошибка при загрузке истории.</p>";
+    }
+}
+
+// Preview historical layout item
+function viewHistoryItem(item) {
+    // Switch to layouts tab and render this historical layout
+    switchTab("layouts", document.querySelector('.navbar .nav-item:first-child'));
+
+    // Construct mock cards array in selectedCards
+    selectedCards = item.cards.map(c => ({
+        card: majorArcana.find(ma => ma.name_ru === c.name || ma.id === c.id),
+        isUpright: c.is_upright
+    }));
+    currentLayout = item.layout_type;
+    requiredCardsCount = item.layout_type === "one_card" ? 1 : 3;
+
+    // Update selectors active state
+    document.getElementById("opt-one").classList.toggle("active", currentLayout === "one_card");
+    document.getElementById("opt-triplet").classList.toggle("active", currentLayout === "triplet");
+
+    // Update slots and show text
+    updateSlots();
+
+    // Reconstruct data structure for renderReadingResult
+    const data = {
+        layout_id: item.id,
+        layout_type: item.layout_type,
+        cards: item.cards,
+        is_unlocked: item.is_unlocked,
+        interpretation: item.interpretation,
+        interpretation_past: item.interpretation,
+        interpretation_present: item.interpretation_present || "",
+        interpretation_future: item.interpretation_future || ""
+    };
+
+    renderReadingResult(data);
+}
+
+// Stars Billing implementation via backend API
+async function buyCoins(coins, stars) {
+    closePaymentModal();
+    showLoading(true, "Создаем счет на оплату...");
+
+    try {
+        const res = await fetch("/taro/api/create_invoice", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                tg_id: userId,
+                coins_amount: coins,
+                stars_amount: stars
+            })
+        });
+
+        const data = await res.json();
+        showLoading(false);
+
+        if (res.ok && data.invoice_link) {
+            // Open standard Telegram invoice window
+            tg.openInvoice(data.invoice_link, async (status) => {
+                if (status === "paid") {
+                    tg.HapticFeedback.notificationOccurred("success");
+                    alert("Оплата успешно проведена! Монеты начислены на ваш баланс.");
+                    await fetchUserInfo();
+                } else if (status === "failed") {
+                    alert("Оплата не удалась. Попробуйте еще раз.");
+                }
+            });
+        } else {
+            alert(data.detail || "Не удалось создать счет. Убедитесь, что бот настроен верно.");
+        }
+    } catch (e) {
+        showLoading(false);
+        console.error("Error creating invoice:", e);
+        alert("Ошибка сети при создании счета.");
+    }
+}
+
+// Navigation Tabs Switch
+function switchTab(tabId, el) {
+    // Set tabs active class
+    const tabs = document.querySelectorAll(".tab-content");
+    tabs.forEach(t => t.classList.remove("active"));
+    document.getElementById(`tab-${tabId}`).classList.add("active");
+
+    // Set navbar items active class
+    const navItems = document.querySelectorAll(".nav-item");
+    navItems.forEach(item => item.classList.remove("active"));
+    el.classList.add("active");
+
+    // Tab specific triggers
+    const titles = {
+        'layouts': 'Расклады Таро',
+        'horoscope': 'Звездный Гороскоп',
+        'profile': 'Ваш профиль',
+        'history': 'История гаданий',
+        'referral': 'Пригласить друзей'
+    };
+    document.getElementById('main-title').innerText = titles[tabId];
+
+    if (tabId === "history") {
+        fetchHistory();
+    }
+
+    tg.HapticFeedback.impactOccurred("light");
+}
+
+// Copy referral link
+function copyRefLink() {
+    refLinkInput.select();
+    refLinkInput.setSelectionRange(0, 99999);
+
+    // Use navigator clipboard API or Fallback
+    try {
+        navigator.clipboard.writeText(refLinkInput.value);
+        tg.HapticFeedback.notificationOccurred("success");
+        alert("Ссылка успешно скопирована!");
+    } catch (err) {
+        alert("Пожалуйста, скопируйте ссылку вручную из поля ввода.");
+    }
+}
+
+// Overlay Loading Control
+function showLoading(show, text = "Загрузка...") {
+    if (show) {
+        loadingText.innerText = text;
+        loadingOverlay.classList.add("active");
+    } else {
+        loadingOverlay.classList.remove("active");
+    }
+}
+
+// Helper to replace markdown headers and bold texts to HTML tags
+function formatMarkdownToHtml(markdown) {
+    if (!markdown) return "";
+    let html = markdown
+        .replace(/### (.*?)\n/g, '<h4 style="margin: 12px 0 6px 0; color: var(--gold-light); font-size: 15px;">$1</h4>')
+        .replace(/## (.*?)\n/g, '<h3 style="margin: 16px 0 8px 0; color: var(--gold); font-size: 17px; font-family: Playfair Display, serif;">$1</h3>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    return html;
+}
+
+// Payment Modal Actions
+function openPaymentModal() {
+    document.getElementById("payment-modal").classList.add("active");
+}
+
+function closePaymentModal() {
+    document.getElementById("payment-modal").classList.remove("active");
+}
+
+// Fetch available card designs from backend
+async function fetchDesigns() {
+    try {
+        const res = await fetch('/taro/api/designs');
+        const data = await res.json();
+        if (res.ok) {
+            const selectEl = document.getElementById("design-select");
+            if (selectEl) {
+                selectEl.innerHTML = "";
+                data.forEach(design => {
+                    const opt = document.createElement("option");
+                    opt.value = design;
+                    if (design === "emoji") {
+                        opt.innerText = "✨ Классический (Эмодзи)";
+                    } else {
+                        opt.innerText = "🎨 " + design.charAt(0).toUpperCase() + design.slice(1);
+                    }
+                    selectEl.appendChild(opt);
+                });
+                selectEl.value = selectedDesign;
+            }
+        }
+    } catch (e) {
+        console.error("Error fetching designs:", e);
+    }
+}
+
+// Change card design theme
+function changeDesign(val) {
+    selectedDesign = val;
+    localStorage.setItem("selected_design", val);
+    renderDeck();
+    updateSlots();
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
+    }
+}
+
+// Get HTML image code for custom card design
+function getCardImageHtml(card) {
+    if (selectedDesign === "emoji") return "";
+    const rotStyle = card.is_upright ? "" : "transform: rotate(180deg);";
+    return `
+        <div style="text-align: center; margin: 16px 0;">
+            <img src="/taro/images/designs/${selectedDesign}/card_${card.id}.png" style="width: 130px; height: 210px; object-fit: cover; border-radius: 12px; border: 2.5px solid var(--gold); box-shadow: 0 8px 24px rgba(0,0,0,0.6); ${rotStyle}">
+        </div>
+    `;
+}
+
+// Background Music Logic
+let isMusicPlaying = false;
+const bgMusic = document.getElementById('bg-music');
+const musicIcon = document.getElementById('music-icon');
+
+window.addEventListener('DOMContentLoaded', () => {
+    if(bgMusic) {
+        bgMusic.volume = 0.3;
+        
+        const playPromise = bgMusic.play();
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                isMusicPlaying = true;
+                musicIcon.className = "fa-solid fa-volume-high";
+            }).catch(error => {
+                isMusicPlaying = false;
+                musicIcon.className = "fa-solid fa-volume-xmark";
+                
+                const startMusicOnInteract = () => {
+                    if (!isMusicPlaying) {
+                        bgMusic.play().then(() => {
+                            isMusicPlaying = true;
+                            musicIcon.className = "fa-solid fa-volume-high";
+                        }).catch(e => {});
+                    }
+                    document.removeEventListener('click', startMusicOnInteract);
+                    document.removeEventListener('touchstart', startMusicOnInteract);
+                };
+                document.addEventListener('click', startMusicOnInteract);
+                document.addEventListener('touchstart', startMusicOnInteract);
+            });
+        }
+    }
+});
+
+function toggleMusic() {
+    if (!bgMusic) return;
+    if (isMusicPlaying) {
+        bgMusic.pause();
+        musicIcon.className = "fa-solid fa-volume-xmark";
+    } else {
+        bgMusic.play().then(() => {
+            musicIcon.className = "fa-solid fa-volume-high";
+        }).catch(e => console.error("Could not play audio", e));
+    }
+    isMusicPlaying = !isMusicPlaying;
+}
+
+// Horoscope Logic
+async function getHoroscope(sign) {
+    if (userCoins < 1) {
+        alert("Для получения гороскопа нужна 1 монета.");
+        openPaymentModal();
+        return;
+    }
+    
+    const period = document.getElementById('horoscope-period').value;
+    const periodText = document.getElementById('horoscope-period').options[document.getElementById('horoscope-period').selectedIndex].text;
+    
+    document.getElementById('loading-overlay').classList.add('active');
+    document.getElementById('loading-text').innerText = "Звёзды формируют ответ...";
+    
+    try {
+        const response = await fetch('/taro/api/horoscope', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sign: sign, period: period, tg_id: userId })
+        });
+        
+        const data = await response.json();
+        document.getElementById('loading-overlay').classList.remove('active');
+        
+        if (response.ok) {
+            userCoins--;
+            balanceCountEl.innerText = userCoins;
+            
+            document.getElementById('horoscope-selection').style.display = 'none';
+            document.getElementById('horoscope-result').style.display = 'block';
+            document.getElementById('horoscope-sign-title').innerText = sign + " (" + periodText.toLowerCase() + ")";
+            
+            // Format Markdown
+            let formattedText = data.horoscope
+                .replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--gold);">$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+                
+            document.getElementById('horoscope-text').innerHTML = formattedText;
+        } else {
+            alert(data.detail || "Произошла ошибка при получении гороскопа.");
+        }
+    } catch (e) {
+        document.getElementById('loading-overlay').classList.remove('active');
+        console.error(e);
+        alert("Сбой связи с сервером.");
+    }
+}
+
+</script>
+</body>
+</html>
